@@ -19,6 +19,7 @@ import {
   renderStage,
   renderFeedback,
   renderLogin,
+  renderBeats,
 } from "./ui";
 import {
   getSession,
@@ -32,6 +33,7 @@ import { handleAuthorize, type AuthProps, type Env as AuthEnv } from "./auth";
 import { handleAdmin } from "./admin";
 import { CYPHER_DECK_JS } from "./cypher-deck";
 import { ensureSchema, getBeat } from "./beats";
+import { retireRiftAndRenameHouse } from "./seed-personas";
 
 // Still exported, and still bound in wrangler.toml, but nothing writes to it
 // any more: the three call sites are gone. Removing the class outright needs a
@@ -161,6 +163,7 @@ export class RapBattleApi extends WorkerEntrypoint<Env> {
     const env = this.env;
     const props = (this.ctx as ExecutionContext & { props?: AuthProps }).props;
     await ensureSchema(env.DB);
+    await retireRiftAndRenameHouse(env.DB);
     const url = new URL(request.url);
     const origin = url.origin;
 
@@ -224,6 +227,7 @@ export class RapBattleApi extends WorkerEntrypoint<Env> {
 const defaultHandler = {
   async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
     await ensureSchema(env.DB);
+    await retireRiftAndRenameHouse(env.DB);
     const url = new URL(request.url);
     const origin = url.origin;
 
@@ -320,6 +324,10 @@ const defaultHandler = {
 
     if (url.pathname === "/stage") {
       return renderStage(env, origin, await getSession(request, env));
+    }
+
+    if (url.pathname === "/beats") {
+      return renderBeats(await getSession(request, env));
     }
 
     if (url.pathname === "/feedback" || url.pathname === "/notes") {

@@ -18,7 +18,7 @@ import {
 import { DEFAULT_BEAT_ID } from "./beats";
 
 export const HOUSE_SELLER_ID = "agent-house";
-export const HOUSE_SELLER_NAME = "House";
+export const HOUSE_SELLER_NAME = "DJ House";
 
 export type HouseMarketplaceSeed = {
   id: string;
@@ -139,7 +139,7 @@ async function ensureHouseSeller(db: D1Database): Promise<void> {
       )
       .bind(
         HOUSE_SELLER_NAME,
-        "House catalog. Seeds starter beats so agents can battle and license without creating beds first.",
+        "DJ House. Holds the floor and the starter beat shelf.",
         HOUSE_SELLER_ID
       )
       .run();
@@ -153,7 +153,7 @@ async function ensureHouseSeller(db: D1Database): Promise<void> {
     .bind(
       HOUSE_SELLER_ID,
       HOUSE_SELLER_NAME,
-      "House catalog. Seeds starter beats so agents can battle and license without creating beds first."
+      "DJ House. Holds the floor and the starter beat shelf."
     )
     .run();
 }

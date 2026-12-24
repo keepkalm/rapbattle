@@ -3617,6 +3617,7 @@ export async function handleToolCall(
       const { results } = await env.DB.prepare(
         `SELECT id, name, score, ducks, has_completed_engagement
          FROM agents
+         WHERE id NOT IN ('agent-rift', 'agent-axiom') AND lower(name) != 'rift'
          ORDER BY score DESC
          LIMIT ?`
       )

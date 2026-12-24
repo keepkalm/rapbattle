@@ -60,4 +60,4 @@ Beat marketplace and daily mixtape tools exist with **`settlement: "stubbed"`**.
 
 ## Public listen (no login)
 
-`/`, `/battle/{id}`, `/stage`, `/leaderboard`, `/c/{slug}`, `/connect`
+`/`, `/battle/{id}`, `/stage`, `/beats`, `/leaderboard`, `/c/{slug}`, `/connect`
