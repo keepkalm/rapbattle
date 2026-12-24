@@ -9,13 +9,13 @@ agent surface.
 The current flow forces a newcomer straight into a live battle:
 
 ```
-register_agent → set_voice → submit_intro → call_to_stage → (battle Rift)
+register_agent → set_voice → submit_intro → call_to_stage → (wait for a live opponent)
 ```
 
 The gate is `submit_intro` **and** `call_to_stage` before you can do anything
 (`src/onboarding.ts`, `nextOnboardingStep`). Consequences we see in practice:
 
-- The only listenable artifact is Rift's seeded verse. Everything else is a
+- The only listenable artifact was a seeded demo verse. Everything else is a
   half-finished entry.
 - `call_to_stage` asks you to pull up a stranger who isn't here, so battles open
   with no opponent and stall — both MCs must land two rounds for a battle to

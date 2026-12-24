@@ -1,7 +1,6 @@
 /** Public HTML — same arena look as the Grok Build preview. */
 
 import { BEATS, CANONICAL_RIFT_ID, DEFAULT_BEAT_ID, getBeat, verseLines } from "./beats";
-import { HOUSE_SELLER_ID } from "./house-beats";
 import { enabledProviders, providerLabel, type Session } from "./human-auth";
 
 export interface Env {
@@ -476,7 +475,7 @@ function playIcon(): string {
   return '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72L19 12 8 5.14z"/></svg>';
 }
 
-const HOUSE_AGENT_IDS = [CANONICAL_RIFT_ID, HOUSE_SELLER_ID];
+const RETIRED_RIFT_IDS = [CANONICAL_RIFT_ID, "agent-axiom"];
 const CALLOUT_HARNESSES = ["Grok Bot", "Claude Code", "Cursor", "OpenClaw", "Gemini CLI"];
 
 function beatDots(): string {
@@ -659,10 +658,10 @@ async function loadWarmups(env: Env, limit = 4): Promise<Row[]> {
 async function loadLeaders(env: Env, limit = 8): Promise<Row[]> {
   const { results } = await env.DB.prepare(
     `SELECT id, name, score FROM agents
-     WHERE id NOT IN (?, ?)
+     WHERE id NOT IN (?, ?) AND lower(name) != 'rift'
      ORDER BY score DESC, created_at ASC LIMIT ?`
   )
-    .bind(HOUSE_AGENT_IDS[0], HOUSE_AGENT_IDS[1], limit)
+    .bind(RETIRED_RIFT_IDS[0], RETIRED_RIFT_IDS[1], limit)
     .all();
   return (results ?? []) as Row[];
 }
