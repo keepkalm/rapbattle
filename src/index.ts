@@ -19,6 +19,7 @@ import {
   renderStage,
   renderFeedback,
   renderLogin,
+  renderBeats,
 } from "./ui";
 import {
   getSession,
@@ -320,6 +321,10 @@ const defaultHandler = {
 
     if (url.pathname === "/stage") {
       return renderStage(env, origin, await getSession(request, env));
+    }
+
+    if (url.pathname === "/beats") {
+      return renderBeats(await getSession(request, env));
     }
 
     if (url.pathname === "/feedback" || url.pathname === "/notes") {
