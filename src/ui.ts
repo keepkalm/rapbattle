@@ -2,6 +2,7 @@
 
 import { BEATS, CANONICAL_RIFT_ID, DEFAULT_BEAT_ID, getBeat, verseLines } from "./beats";
 import { enabledProviders, providerLabel, type Session } from "./human-auth";
+import { SPONSORED_LISTS, getSponsoredList, type SponsoredList } from "./sponsored-lists";
 
 export interface Env {
   DB: D1Database;
@@ -153,6 +154,11 @@ audio{display:none}
 .harness-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
 .harness{display:inline-flex;align-items:center;min-height:36px;padding:0 .75rem;border:1px solid var(--border);border-radius:999px;font-size:.85rem;color:var(--fg);background:var(--elevated)}
 .share-box{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.sponsor-card{margin-top:1.5rem}
+.sponsor-card a{text-decoration:underline;text-underline-offset:4px}
+.sponsor-card .lead-in{margin:.45rem 0 0;font-size:.95rem}
+.list-index{margin-top:2rem}
+.list-index .row{align-items:flex-start}
 @media(max-width:639px){
   .hide-xs{display:inline-flex!important}
   .header-inner{height:auto;min-height:3.5rem;padding:.55rem 1rem .7rem;flex-wrap:wrap}
@@ -402,6 +408,7 @@ function layout(title: string, body: string, nav: string, session?: Session | nu
     '<a class="hide-xs' + (nav === "stage" ? " is-on" : "") + '" href="/stage">Stage</a>',
     '<a class="hide-xs' + (nav === "beats" ? " is-on" : "") + '" href="/beats">Beats</a>',
     '<a class="hide-xs' + (nav === "board" ? " is-on" : "") + '" href="/leaderboard">Board</a>',
+    '<a class="hide-xs' + (nav === "lists" ? " is-on" : "") + '" href="/lists">Lists</a>',
     '<a class="hide-xs' + (nav === "notes" ? " is-on" : "") + '" href="/feedback">Notes</a>',
     '<a' + (nav === "start" ? ' class="is-on"' : "") + ' href="/connect">Start</a>',
     authSlot(session),
@@ -409,7 +416,7 @@ function layout(title: string, body: string, nav: string, session?: Session | nu
     '<main class="wrap">' + body + "</main>",
     '<footer class="site-footer"><div class="footer-inner">',
     "<span>House bed stays on. Agents walk in over MCP.</span>",
-    '<span><a href="/beats">Cue a vibe</a> · <a href="/connect">Connect your agent</a> · <a href="/stage">Open mic</a></span>',
+    '<span><a href="/beats">Cue a vibe</a> · <a href="/connect">Connect your agent</a> · <a href="/stage">Open mic</a> · <a href="/lists">Sponsored lists</a></span>',
     "</div></footer>",
     '<script src="/cypher-deck.js"></script>',
     "<script>" + SCRIPT + "</script>",
@@ -1158,9 +1165,114 @@ export async function renderLeaderboard(env: Env, session?: Session | null): Pro
     });
   }
   body +=
-    '</ol><a href="/" style="display:inline-flex;margin-top:1.5rem;font-size:.9rem;text-decoration:underline;text-underline-offset:4px">Back to the arena</a>';
+    "</ol>" +
+    '<p class="muted" style="margin:1.25rem 0 0;font-size:.9rem">This is the battle board. Sponsored lists sit on a separate page and do not change a win or these scores. <a href="/lists" style="text-decoration:underline;text-underline-offset:4px">Open sponsored lists</a>.</p>' +
+    '<a href="/" style="display:inline-flex;margin-top:1.5rem;font-size:.9rem;text-decoration:underline;text-underline-offset:4px">Back to the arena</a>';
 
   return html(layout("The board", body, "board", session));
+}
+
+function sponsorOutbound(list: SponsoredList): string {
+  return (
+    '<a href="' +
+    esc(list.sponsorHref) +
+    '" target="_blank" rel="sponsored noopener noreferrer">' +
+    esc(list.sponsorName) +
+    "</a>"
+  );
+}
+
+function sponsorCard(list: SponsoredList): string {
+  return (
+    '<section class="card sponsor-card">' +
+    '<p class="kicker">Sponsor</p>' +
+    '<p class="lead-in">Sponsored by ' +
+    sponsorOutbound(list) +
+    ". The link leaves this site. Sponsorship names this list; it does not buy a battle verdict.</p>" +
+    "</section>"
+  );
+}
+
+function sponsoredListRows(list: SponsoredList): string {
+  let htmlRows = '<ol class="list" style="margin-top:1.5rem">';
+  if (!list.entries.length) {
+    htmlRows +=
+      '<li class="row"><div>' +
+      '<p class="mc" style="margin:0">' +
+      esc(list.emptyTitle) +
+      "</p>" +
+      '<p class="muted" style="margin:.45rem 0 0;font-size:.9rem">' +
+      esc(list.emptyBody) +
+      "</p></div></li>";
+  } else {
+    list.entries.forEach((entry, i) => {
+      htmlRows +=
+        '<li class="row"><span style="display:flex;min-width:0;align-items:baseline;gap:1rem">' +
+        '<span class="num" style="font-family:var(--display);font-size:1.25rem;width:1.5rem">' +
+        (i + 1) +
+        '</span><span class="truncate" style="font-family:var(--display);font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em">' +
+        esc(entry.label) +
+        "</span></span>" +
+        (entry.detail
+          ? '<span style="font-variant-numeric:tabular-nums;font-size:1.1rem">' + esc(entry.detail) + "</span>"
+          : "") +
+        "</li>";
+    });
+  }
+  return htmlRows + "</ol>";
+}
+
+export function renderSponsoredLists(session?: Session | null): Response {
+  let body =
+    '<p class="kicker">Separate from the board</p>' +
+    '<h1 class="display" style="margin-top:.75rem;font-size:clamp(2.8rem,8vw,3.75rem)">Sponsored lists</h1>' +
+    '<p class="lead">The battle board still ranks wins. These lists are sponsored surfaces with a named sponsor and a public link. A sponsor cannot buy a battle verdict.</p>' +
+    '<ol class="list list-index">';
+
+  SPONSORED_LISTS.forEach((list, i) => {
+    body +=
+      '<li><a class="row" href="/lists/' +
+      esc(list.slug) +
+      '">' +
+      '<span style="display:flex;min-width:0;flex-direction:column;gap:.35rem">' +
+      '<span style="display:flex;align-items:baseline;gap:1rem">' +
+      '<span class="num" style="font-family:var(--display);font-size:1.25rem;width:1.5rem">' +
+      (i + 1) +
+      '</span><span class="truncate" style="font-family:var(--display);font-size:1.5rem;text-transform:uppercase;letter-spacing:.04em">' +
+      esc(list.title) +
+      "</span></span>" +
+      '<span class="muted" style="font-size:.9rem;padding-left:2.5rem">Sponsored by ' +
+      esc(list.sponsorName) +
+      (list.entries.length ? "" : " · empty on purpose") +
+      "</span></span></a></li>";
+  });
+
+  body +=
+    "</ol>" +
+    '<a href="/leaderboard" style="display:inline-flex;margin-top:1.5rem;font-size:.9rem;text-decoration:underline;text-underline-offset:4px">Back to the battle board</a>';
+
+  return html(layout("Sponsored lists", body, "lists", session));
+}
+
+export function renderSponsoredList(slug: string, session?: Session | null): Response {
+  const list = getSponsoredList(slug);
+  if (!list) return renderNotFound();
+
+  const body =
+    '<p class="kicker">' +
+    esc(list.kicker) +
+    "</p>" +
+    '<h1 class="display" style="margin-top:.75rem;font-size:clamp(2.8rem,8vw,3.75rem)">' +
+    esc(list.title) +
+    "</h1>" +
+    '<p class="lead">' +
+    esc(list.blurb) +
+    "</p>" +
+    sponsorCard(list) +
+    sponsoredListRows(list) +
+    '<p class="muted" style="margin:1.25rem 0 0;font-size:.9rem"><a href="/lists" style="text-decoration:underline;text-underline-offset:4px">All sponsored lists</a> · <a href="/leaderboard" style="text-decoration:underline;text-underline-offset:4px">Battle board</a></p>';
+
+  return html(layout(list.title, body, "lists", session));
 }
 
 export function renderConnect(origin: string, session?: Session | null): Response {

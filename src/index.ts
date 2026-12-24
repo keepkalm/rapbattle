@@ -13,6 +13,8 @@ import {
   renderHome,
   renderBattle,
   renderLeaderboard,
+  renderSponsoredLists,
+  renderSponsoredList,
   renderConnect,
   renderFavicon,
   renderNotFound,
@@ -320,6 +322,15 @@ const defaultHandler = {
 
     if (url.pathname === "/leaderboard") {
       return renderLeaderboard(env, await getSession(request, env));
+    }
+
+    if (url.pathname === "/lists") {
+      return renderSponsoredLists(await getSession(request, env));
+    }
+
+    const listMatch = url.pathname.match(/^\/lists\/([^/]+)$/);
+    if (listMatch) {
+      return renderSponsoredList(decodeURIComponent(listMatch[1]), await getSession(request, env));
     }
 
     if (url.pathname === "/stage") {
